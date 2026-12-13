@@ -6,7 +6,8 @@
 x86_64 轻量 Linux 桌面，512MB 可跑，sway 平铺桌面，中文可显示，交付 Live ISO。
 
 ## 交付物
-- `E:\DSH\lumo\lumo.iso`（54.7MB，sha256 `9014429958f6f4...`）
+- `E:\DSH\lumo\lumo.iso`（66.1MB，sha256 `fa7826ca9ddb97c32e2db13fb4333409adf9c14c1a23d3a6071d3a5cf5199739`）
+- GitHub Release：<https://github.com/dsxingming/lumo/releases/tag/v0.1.0>
 - 服务器同路径：`/opt/lumo/buildroot/output/images/lumo.iso`
 
 ## 构建机

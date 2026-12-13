@@ -75,7 +75,16 @@ apt install build-essential bc bison flex libssl-dev cpio rsync unzip file \
 
 以 root 构建需 `export FORCE_UNSAFE_CONFIGURE=1`。
 
-## 试用
+## 下载 / 试用
+
+镜像挂在 [Releases](https://github.com/dsxingming/lumo/releases)（不进 Git 历史）：
+
+```bash
+gh release download v0.1.0 -R dsxingming/lumo -p 'lumo.iso'
+# 或浏览器打开 Releases 页面直接下载
+```
+
+QEMU 里跑：
 
 ```bash
 qemu-system-x86_64 -m 512 -smp 2 -machine q35 -cpu qemu64 -cdrom lumo.iso -boot d -vga std
