@@ -106,4 +106,4 @@ qemu-system-x86_64 -m 512 -smp 2 -machine q35 -cpu qemu64 -cdrom lumo.iso -boot 
 
 ## License
 
-[MIT](LICENSE) © 2026 dsxingming
+[MIT](LICENSE) © 2026 Luo Mingxuan
