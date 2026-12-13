@@ -1,0 +1,11 @@
+export PS1='\[\e[38;5;114m\]lumo\[\e[0m\]:\[\e[38;5;180m\]\w\[\e[0m\] # '
+export LANG=zh_CN.UTF-8
+export LC_ALL=
+export XDG_RUNTIME_DIR=/run/user/0
+export MOZ_ENABLE_WAYLAND=1
+export QT_QPA_PLATFORM=wayland
+export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+
+if [ -t 1 ] && [ -z "$LUMO_NO_MOTD" ]; then
+	cat /etc/motd 2>/dev/null
+fi

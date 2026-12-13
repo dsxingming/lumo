@@ -1,0 +1,71 @@
+#!/bin/sh
+# lumo-session - start the graphical session (respawned by init)
+
+# HOME is not exported by busybox init; without it glib resolves the user
+# config/state directories to /.config and /.local/state, which silently
+# breaks anything that looks for per-user configuration (Rime, fonts, ...).
+export HOME=/root
+export XDG_CONFIG_HOME="$HOME/.config"
+export XDG_DATA_HOME="$HOME/.local/share"
+export XDG_STATE_HOME="$HOME/.local/state"
+export XDG_CACHE_HOME="$HOME/.cache"
+export XDG_RUNTIME_DIR=/run/user/0
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=sway
+export XDG_SESSION_DESKTOP=sway
+export LANG=zh_CN.UTF-8
+export MOZ_ENABLE_WAYLAND=1
+
+mkdir -p "$XDG_RUNTIME_DIR" "$XDG_CONFIG_HOME" "$XDG_STATE_HOME" "$XDG_CACHE_HOME"
+chmod 0700 "$XDG_RUNTIME_DIR"
+
+if [ ! -x /usr/bin/sway ]; then
+	echo "lumo: sway is not installed, dropping to a shell"
+	exec /bin/sh
+fi
+
+# Boot straight into the installer when the kernel command line asks for it.
+CMDLINE=$(cat /proc/cmdline 2>/dev/null)
+case "$CMDLINE" in
+*lumo.rescue=1*)
+	exec /bin/sh
+	;;
+*lumo.installer=1*)
+	: > /run/lumo-installer
+	;;
+esac
+
+# Crash-loop guard: if sway keeps dying (no usable GPU is the usual reason)
+# the constant respawn looks like a flickering screen. Give the user a shell
+# after three failed attempts instead.
+TRIES_FILE=/run/lumo-session-tries
+tries=$(cat "$TRIES_FILE" 2>/dev/null || echo 0)
+tries=$((tries + 1))
+echo "$tries" > "$TRIES_FILE"
+
+if [ "$tries" -gt 3 ]; then
+	echo
+	echo "lumo: the graphical session failed to start 3 times."
+	echo "lumo: this usually means there is no usable DRM/KMS device"
+	echo "lumo: (unsupported GPU, or a VM without a supported graphics adapter)."
+	echo
+	echo "---- last lines of /var/log/sway.log ----"
+	tail -8 /var/log/sway.log 2>/dev/null
+	echo "-----------------------------------------"
+	echo
+	echo "You can still install Lumo OS from this console:"
+	echo "    LUMO_LANG=en lumo-install"
+	echo "(the installer is in English here because the text console has no"
+	echo " CJK font; the graphical installer supports both languages)"
+	echo
+	exec /bin/sh
+fi
+
+# No hardware GPU (VM, old box) still has to render: let wlroots fall back to
+# Mesa's software rasterizer instead of refusing to start.
+export WLR_RENDERER_ALLOW_SOFTWARE=1
+export LIBGL_ALWAYS_SOFTWARE=1
+
+mkdir -p /var/log
+echo "lumo: starting sway at $(date), HOME=$HOME" >> /var/log/sway.log
+exec /usr/bin/sway --config /etc/sway/config >> /var/log/sway.log 2>&1

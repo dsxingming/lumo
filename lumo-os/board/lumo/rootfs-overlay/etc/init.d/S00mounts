@@ -1,0 +1,21 @@
+#!/bin/sh
+# S00mounts - mount the pseudo filesystems on a disk-installed system.
+# On the live ISO the initramfs has already done this; every mount below is
+# best-effort so the script is harmless in that case too.
+
+mkdir -p /proc /sys /dev /dev/pts /dev/shm /run /tmp
+
+mount -t proc    proc    /proc   2>/dev/null
+mount -t sysfs   sysfs   /sys    2>/dev/null
+mount -t devtmpfs devtmpfs /dev   2>/dev/null
+mkdir -p /dev/pts /dev/shm
+mount -t devpts  devpts  /dev/pts 2>/dev/null
+mount -t tmpfs   tmpfs   /dev/shm 2>/dev/null
+mount -t tmpfs   tmpfs   /run    2>/dev/null
+
+mkdir -p /run/user/0
+chmod 0700 /run/user/0
+
+# give udev a moment on a fresh boot
+[ -x /sbin/udevd ] && sleep 1
+exit 0

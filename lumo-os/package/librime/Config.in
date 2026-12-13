@@ -1,0 +1,19 @@
+config BR2_PACKAGE_LIBRIME
+	bool "librime"
+	depends on BR2_INSTALL_LIBSTDCPP
+	depends on BR2_TOOLCHAIN_HAS_THREADS
+	depends on BR2_USE_WCHAR
+	select BR2_PACKAGE_BOOST
+	select BR2_PACKAGE_BOOST_REGEX
+	select BR2_PACKAGE_GLOG
+	select BR2_PACKAGE_LEVELDB
+	select BR2_PACKAGE_MARISA_TRIE
+	select BR2_PACKAGE_OPENCC
+	select BR2_PACKAGE_YAML_CPP
+	help
+	  Rime input method engine (BSD-3-Clause).
+
+	  This is the engine only; a frontend such as wlpinyin is needed
+	  to actually type with it.
+
+	  https://github.com/rime/librime

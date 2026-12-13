@@ -1,0 +1,21 @@
+#!/bin/sh
+# lumo-ime - start the Chinese input method inside the sway session
+# (launched from sway's config so it inherits WAYLAND_DISPLAY)
+
+DATA=/usr/share/lumo/rime
+# HOME is set by lumo-session; fall back defensively.
+: "${HOME:=/root}"
+CFG="$HOME/.config/wlpinyin"
+
+# First run: seed the Rime user directory. Rime compiles the dictionary
+# on first start, which needs a writable directory - provided by the
+# live overlay.
+if [ ! -f "$CFG/default.yaml" ]; then
+	mkdir -p "$CFG"
+	cp -a "$DATA"/. "$CFG"/ 2>/dev/null
+fi
+
+export HOME XDG_CONFIG_HOME="$HOME/.config" XDG_STATE_HOME="$HOME/.local/state"
+mkdir -p "$XDG_STATE_HOME/wlpinyin"
+
+exec /usr/bin/wlpinyin

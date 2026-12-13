@@ -1,0 +1,234 @@
+#!/bin/sh
+# lumo-install - bilingual (EN / 简体中文) TUI installer for Lumo OS
+# Whole-disk erase install, GPT layout, BIOS + UEFI boot support.
+
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+MNT=/mnt/lumo-target
+LOGFILE=/tmp/lumo-install.log
+LANG_SEL=en
+export LANG_SEL
+
+# ---------------------------------------------------------------- i18n
+t() {
+	case "${LANG_SEL}:$1" in
+	zh:title) echo "Lumo OS 安装向导" ;;
+	zh:welcome) echo "欢迎使用 Lumo OS。\n\n本向导会把系统安装到一整块硬盘上。\n该磁盘上现有的全部数据都会被抹除。\n\n按确定继续。" ;;
+	zh:choose_lang) echo "选择安装语言" ;;
+	zh:choose_disk) echo "选择要安装到的磁盘（该磁盘将被完全擦除）：" ;;
+	zh:confirm) echo "确认安装" ;;
+	zh:confirm_body) echo "选中的磁盘：\n\n    %s\n\n上面的所有数据都会丢失，且无法恢复。\n\n确定继续吗？" ;;
+	zh:yes_erase) echo "确定，抹除并安装" ;;
+	zh:cancel) echo "取消" ;;
+	zh:no_disk) echo "没有找到可安装的磁盘。" ;;
+	zh:progress) echo "正在安装，请稍候……" ;;
+	zh:hostname) echo "主机名" ;;
+	zh:hostname_body) echo "请给这台机器取个名字：" ;;
+	zh:done) echo "安装完成" ;;
+	zh:done_body) echo "Lumo OS 已安装到：\n\n    %s\n\n现在可以取出安装介质并重启了。" ;;
+	zh:reboot) echo "立即重启" ;;
+	zh:stay) echo "留在 Live 环境" ;;
+	zh:failed) echo "安装失败" ;;
+	zh:failed_body) echo "安装过程中出错：\n\n%s\n\n详细日志在 /tmp/lumo-install.log" ;;
+
+	en:title) echo "Lumo OS Installer" ;;
+	en:welcome) echo "Welcome to Lumo OS.\n\nThis wizard installs the system onto a whole disk.\nEverything already on that disk will be erased.\n\nPress OK to continue." ;;
+	en:choose_lang) echo "Choose language" ;;
+	en:choose_disk) echo "Choose the disk to install to (it will be fully erased):" ;;
+	en:confirm) echo "Confirm" ;;
+	en:confirm_body) echo "Selected disk:\n\n    %s\n\nEverything on it will be lost. This cannot be undone.\n\nContinue?" ;;
+	en:yes_erase) echo "Erase and install" ;;
+	en:cancel) echo "Cancel" ;;
+	en:no_disk) echo "No installable disk found." ;;
+	en:progress) echo "Installing, please wait..." ;;
+	en:hostname) echo "Hostname" ;;
+	en:hostname_body) echo "Name for this machine:" ;;
+	en:done) echo "Installation complete" ;;
+	en:done_body) echo "Lumo OS has been installed to:\n\n    %s\n\nYou can remove the install medium and reboot." ;;
+	en:reboot) echo "Reboot now" ;;
+	en:stay) echo "Stay in the live session" ;;
+	en:failed) echo "Installation failed" ;;
+	en:failed_body) echo "Something went wrong:\n\n%s\n\nDetails: /tmp/lumo-install.log" ;;
+	esac
+}
+
+fail() {
+	dialog --title "$(t failed)" --msgbox "$(printf "$(t failed_body)" "$1")" 14 72
+	exit 1
+}
+
+# ---------------------------------------------------------------- disks
+list_disks() {
+	for b in /sys/block/nvme*n1 /sys/block/vd* /sys/block/sd* /sys/block/mmcblk*; do
+		[ -d "$b" ] || continue
+		dev=/dev/$(basename "$b")
+		[ -b "$dev" ] || continue
+		if [ -r "$b/removable" ] && [ "$(cat "$b/removable")" = "1" ]; then
+			continue
+		fi
+		size=$(cat "$b/size" 2>/dev/null || echo 0)
+		gib=$((size / 2097152))
+		model=$(cat "$b/device/model" 2>/dev/null | tr -s ' \n' ' ')
+		printf '%s\t%s GiB  %s\n' "$dev" "$gib" "$model"
+	done
+}
+
+# ---------------------------------------------------------------- install
+do_install() {
+	disk="$1"
+	host="$2"
+
+	sgdisk --zap-all "$disk" || return 1
+	sgdisk -n 1:2048:+1M -t 1:ef02 -c 1:"BIOS boot" "$disk" || return 1
+	sgdisk -n 2:0:+512M -t 2:ef00 -c 2:"EFI System" "$disk" || return 1
+	sgdisk -n 3:0:0 -t 3:8300 -c 3:"Lumo root" "$disk" || return 1
+	partprobe "$disk" 2>/dev/null || true
+	sleep 2
+
+	case "$disk" in
+	/dev/nvme*|/dev/mmcblk*) pp="p" ;;
+	*) pp="" ;;
+	esac
+	esp="${disk}${pp}2"
+	root="${disk}${pp}3"
+
+	mkdosfs -F 32 -n LUMOEFI "$esp" || return 1
+	# e2fsprogs 1.47 enables features GRUB 2.06 cannot read, which makes
+	# grub-install fail with "unknown filesystem".
+	mkfs.ext4 -F -L LUMOROOT -O ^metadata_csum_seed,^orphan_file "$root" || return 1
+
+	mkdir -p "$MNT"
+	mount "$root" "$MNT" || return 1
+	mkdir -p "$MNT/boot/efi" || return 1
+	mount "$esp" "$MNT/boot/efi" || return 1
+
+	tar -C / -cf - \
+		--exclude=./proc --exclude=./sys --exclude=./dev --exclude=./run \
+		--exclude=./tmp --exclude=./mnt --exclude=./var/log \
+		. | tar -C "$MNT" -xf - || { umount "$MNT/boot/efi"; umount "$MNT"; return 1; }
+
+	mkdir -p "$MNT/proc" "$MNT/sys" "$MNT/dev" "$MNT/run" "$MNT/tmp" \
+	         "$MNT/mnt" "$MNT/var/log" "$MNT/boot/grub"
+
+	# The kernel itself cannot parse root=UUID= (that is initramfs work), but
+	# it does understand root=PARTUUID=<GPT partition GUID>. Take that from the
+	# partition table; keep the filesystem UUID for fstab.
+	partuuid=$(sgdisk -i 3 "$disk" 2>/dev/null | sed -n 's/^Partition unique GUID: *//p')
+	[ -n "$partuuid" ] || return 1
+	uuid_of() { blkid "$1" 2>/dev/null | sed -n 's/.*UUID="\([^"]*\)".*/\1/p'; }
+	root_uuid=$(uuid_of "$root")
+	esp_uuid=$(uuid_of "$esp")
+	[ -n "$root_uuid" ] || return 1
+	[ -n "$esp_uuid" ] || return 1
+	{
+		echo "# device			mount		type	options		dump pass"
+		echo "UUID=$root_uuid	/		ext4	defaults,noatime	0 1"
+		echo "UUID=$esp_uuid	/boot/efi	vfat	defaults		0 2"
+		echo "proc			/proc		proc	defaults		0 0"
+		echo "sysfs			/sys		sysfs	defaults		0 0"
+		echo "devpts			/dev/pts	devpts	defaults		0 0"
+		echo "tmpfs			/tmp		tmpfs	defaults		0 0"
+	} > "$MNT/etc/fstab"
+
+	printf '%s\n' "$host" > "$MNT/etc/hostname"
+	printf '127.0.0.1	localhost\n127.0.1.1	%s\n' "$host" > "$MNT/etc/hosts"
+	: > "$MNT/etc/machine-id"
+
+	[ -f /boot/vmlinuz ] && cp -f /boot/vmlinuz "$MNT/boot/vmlinuz"
+
+	cat > "$MNT/boot/grub/grub.cfg" <<EOF
+set default=0
+set timeout=3
+
+menuentry "Lumo OS" {
+	linux /boot/vmlinuz root=PARTUUID=$partuuid rw quiet loglevel=3 console=ttyS0,115200 console=tty0
+}
+
+menuentry "Lumo OS (verbose)" {
+	linux /boot/vmlinuz root=PARTUUID=$partuuid rw loglevel=7 console=ttyS0,115200 console=tty0
+}
+EOF
+
+	export PATH=/usr/lib/lumo/grub/bin:$PATH
+	export LD_LIBRARY_PATH=/usr/lib/lumo/grub/lib
+	grub-install --target=x86_64-efi --efi-directory="$MNT/boot/efi" \
+		--boot-directory="$MNT/boot" --removable --no-nvram >>"$LOGFILE" 2>&1
+	efi_ok=$?
+	grub-install --target=i386-pc --boot-directory="$MNT/boot" \
+		--recheck "$disk" >>"$LOGFILE" 2>&1
+	bios_ok=$?
+
+	mkdir -p "$MNT/boot/efi/EFI/BOOT"
+	cp -f "$MNT/boot/grub/grub.cfg" "$MNT/boot/efi/EFI/BOOT/grub.cfg" 2>/dev/null || true
+
+	echo "efi_ok=$efi_ok bios_ok=$bios_ok" >>"$LOGFILE"
+
+	sync
+	umount "$MNT/boot/efi" 2>/dev/null
+	umount "$MNT" 2>/dev/null
+
+	[ "$efi_ok" -eq 0 ] || [ "$bios_ok" -eq 0 ] || return 1
+	return 0
+}
+
+# ---------------------------------------------------------------- main
+if [ "$1" = "--auto" ]; then
+	[ -b "$2" ] || { echo "not a block device: $2"; exit 1; }
+	: > "$LOGFILE"
+	do_install "$2" "${3:-lumo}" || { echo "install failed"; tail -15 "$LOGFILE"; exit 1; }
+	echo "install ok"
+	exit 0
+fi
+
+command -v dialog >/dev/null 2>&1 || {
+	echo "dialog missing; run: lumo-install --auto /dev/sdX"
+	exit 1
+}
+
+# allow preseeding the language: LUMO_LANG=zh lumo-install
+if [ -n "${LUMO_LANG:-}" ]; then
+	LANG_SEL="$LUMO_LANG"
+	export LANG_SEL
+else
+	LANG_SEL=$(dialog --stdout --title "Lumo OS" --menu \
+		"Choose language / 选择语言" 12 60 2 \
+		en "English" \
+		zh "简体中文") || exit 1
+	[ -n "$LANG_SEL" ] || exit 1
+	export LANG_SEL
+fi
+dialog --title "$(t title)" --msgbox "$(t welcome)" 16 72 || exit 1
+
+set --
+while IFS='	' read -r dev size model; do
+	set -- "$@" "$dev" "$size  $model"
+done <<EOF
+$(list_disks)
+EOF
+[ $# -ge 2 ] || { dialog --msgbox "$(t no_disk)" 8 60; exit 1; }
+
+disk=$(dialog --stdout --title "$(t title)" --menu "$(t choose_disk)" 20 76 10 "$@") || exit 1
+[ -b "$disk" ] || exit 1
+
+dialog --title "$(t confirm)" --yesno "$(printf "$(t confirm_body)" "$disk")" 16 72 \
+	--yes-label "$(t yes_erase)" --no-label "$(t cancel)" || exit 1
+
+host=$(dialog --stdout --title "$(t hostname)" --inputbox "$(t hostname_body)" 10 60 "lumo") || host=lumo
+[ -n "$host" ] || host=lumo
+
+(
+	echo "10"
+	echo "XXX"
+	do_install "$disk" "$host" >"$LOGFILE" 2>&1
+	echo "100"
+	echo "XXX"
+) | dialog --title "$(t progress)" --gauge "$(t progress)" 8 70 0
+
+if grep -q "efi_ok=0\|bios_ok=0" "$LOGFILE" 2>/dev/null; then
+	dialog --title "$(t done)" --msgbox "$(printf "$(t done_body)" "$disk")" 14 72
+	choice=$(dialog --stdout --title "$(t done)" --menu "$(t done)" 10 50 2 \
+		reboot "$(t reboot)" \
+		stay "$(t stay)") || choice=stay
+	[ "$choice" = "reboot" ] && reboot
+	exit 0
+fi
+fail "$(tail -6 "$LOGFILE" 2>/dev/null | tr '\n' ' ')"

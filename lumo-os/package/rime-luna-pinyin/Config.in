@@ -1,0 +1,10 @@
+config BR2_PACKAGE_RIME_LUNA_PINYIN
+	bool "rime-luna-pinyin (dictionary)"
+	depends on BR2_PACKAGE_LIBRIME
+	help
+	  Mandarin pinyin dictionary and schemas for Rime.
+
+	  Installed under /usr/share/lumo/rime and copied into the
+	  user's config directory on first session start.
+
+	  https://github.com/rime/rime-luna-pinyin

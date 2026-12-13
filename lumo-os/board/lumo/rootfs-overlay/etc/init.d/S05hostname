@@ -1,0 +1,5 @@
+#!/bin/sh
+# S05hostname - apply /etc/hostname (busybox init does not do this for us)
+
+[ -f /etc/hostname ] || exit 0
+hostname -F /etc/hostname 2>/dev/null || true

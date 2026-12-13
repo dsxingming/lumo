@@ -1,0 +1,9 @@
+NAME="Lumo OS"
+ID=lumo
+ID_LIKE=linux
+PRETTY_NAME="Lumo OS 0.1 (live)"
+VERSION="0.1"
+VERSION_ID="0.1"
+VERSION_CODENAME=lumo
+HOME_URL="https://github.com/"
+ANSI_COLOR="38;2;120;200;160"

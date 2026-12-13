@@ -1,0 +1,14 @@
+--- a/rime_engine.c
++++ b/rime_engine.c
+@@ -162,6 +162,11 @@
+ 	}
+ 	api->free_schema_list(&schemas);
+ 
++	/* Lumo OS: start in Chinese mode. Rime defaults to ASCII
++	 * pass-through in some setups, which makes the first thing a
++	 * user types come out as latin letters. */
++	api->set_option(engine->sess, "ascii_mode", false);
++
+ 	return engine;
+ }
+ 

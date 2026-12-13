@@ -1,0 +1,12 @@
+config BR2_PACKAGE_OPENCC
+	bool "opencc"
+	depends on BR2_INSTALL_LIBSTDCPP
+	depends on BR2_TOOLCHAIN_HAS_THREADS
+	select BR2_PACKAGE_MARISA_TRIE
+	help
+	  Open Chinese Convert (OpenCC) - conversion between
+	  Traditional and Simplified Chinese.
+
+	  Required by librime's simplifier filter.
+
+	  https://github.com/BYVoid/OpenCC

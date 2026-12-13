@@ -1,0 +1,15 @@
+config BR2_PACKAGE_FUZZEL
+	bool "fuzzel"
+	depends on BR2_TOOLCHAIN_HAS_THREADS
+	depends on !BR2_STATIC_LIBS # wayland
+	depends on BR2_PACKAGE_LIBXKBCOMMON
+	depends on BR2_PACKAGE_WAYLAND
+	depends on BR2_PACKAGE_WAYLAND_PROTOCOLS
+	depends on BR2_PACKAGE_FCFT
+	depends on BR2_PACKAGE_FONTCONFIG
+	depends on BR2_PACKAGE_PIXMAN
+	select BR2_PACKAGE_TLLIST
+	help
+	  Wayland-native application launcher and dmenu replacement.
+
+	  https://codeberg.org/dnkl/fuzzel

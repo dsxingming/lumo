@@ -1,0 +1,9 @@
+#!/bin/sh
+# lumo-autostart - launched by sway; opens the installer when the kernel
+# command line asked for it (GRUB "Install Lumo OS" entry).
+
+[ -f /run/lumo-installer ] || exit 0
+
+# give sway a moment so the window is mapped into a working session
+sleep 2
+exec /usr/bin/lumo-installer

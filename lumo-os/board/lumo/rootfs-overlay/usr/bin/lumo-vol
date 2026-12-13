@@ -1,0 +1,10 @@
+#!/bin/sh
+# lumo-vol - volume keys (silently succeeds when no mixer is present)
+
+step=5
+case "$1" in
+up)   amixer -q sset Master ${step}%+ 2>/dev/null || true ;;
+down) amixer -q sset Master ${step}%- 2>/dev/null || true ;;
+mute) amixer -q sset Master toggle 2>/dev/null || true ;;
+esac
+exit 0

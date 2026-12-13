@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=System info
+Name[zh_CN]=系统信息
+Comment=Kernel, memory and session overview
+Comment[zh_CN]=查看内核、内存与会话信息
+Exec=foot -e sh -c 'lumo; echo; free -m; echo; uname -a; echo; sleep 600'
+Icon=utilities-system-monitor
+Terminal=false
+Categories=System;

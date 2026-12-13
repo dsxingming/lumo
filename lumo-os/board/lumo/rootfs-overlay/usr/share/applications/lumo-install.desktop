@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Install Lumo OS
+Name[zh_CN]=安装 Lumo OS
+Comment=Install the system to a hard disk
+Comment[zh_CN]=把系统安装到硬盘
+Exec=foot -e /usr/bin/lumo-install
+Icon=system-software-install
+Terminal=false
+Categories=System;

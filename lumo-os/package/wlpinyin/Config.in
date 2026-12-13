@@ -1,0 +1,20 @@
+config BR2_PACKAGE_WLPINYIN
+	bool "wlpinyin"
+	depends on BR2_USE_WCHAR
+	depends on BR2_TOOLCHAIN_HAS_THREADS
+	depends on !BR2_STATIC_LIBS # wayland-client
+	select BR2_PACKAGE_LIBRIME
+	select BR2_PACKAGE_WAYLAND
+	select BR2_PACKAGE_WAYLAND_PROTOCOLS
+	select BR2_PACKAGE_LIBXKBCOMMON
+	select BR2_PACKAGE_CAIRO
+	select BR2_PACKAGE_PANGO
+	select BR2_PACKAGE_LIBGLIB2
+	help
+	  Chinese pinyin input method for Wayland (MIT).
+
+	  Speaks zwp_input_method_v2 + zwp_input_popup_surface_v2
+	  directly, so it needs no ibus/fcitx framework. The engine is
+	  librime (BSD-3-Clause).
+
+	  https://github.com/xhebox/wlpinyin

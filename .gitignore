@@ -1,0 +1,23 @@
+# ---- 本地凭据（绝不入库）----
+.ssh/
+.secrets.md
+*.pem
+*.ppk
+askpass*
+
+# ---- 构建产物 ----
+lumo.iso
+*.iso
+*.img
+*.squashfs
+out/
+output/
+build/
+
+# ---- 日志/临时 ----
+*.log
+*.tmp
+*.bak
+~$*
+.DS_Store
+Thumbs.db

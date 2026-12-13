@@ -1,0 +1,20 @@
+#!/bin/sh
+# lumo-bright - backlight keys (no-op when /sys/class/backlight is empty)
+
+bl=$(ls -d /sys/class/backlight/* 2>/dev/null | head -1)
+[ -n "$bl" ] || exit 0
+
+max=$(cat "$bl/max_brightness" 2>/dev/null) || exit 0
+cur=$(cat "$bl/brightness" 2>/dev/null) || exit 0
+step=$((max / 20))
+[ "$step" -ge 1 ] || step=1
+
+case "$1" in
+up)   new=$((cur + step)) ;;
+down) new=$((cur - step)) ;;
+*)    exit 0 ;;
+esac
+
+[ "$new" -gt "$max" ] && new=$max
+[ "$new" -lt 1 ] && new=1
+echo "$new" > "$bl/brightness" 2>/dev/null || exit 0

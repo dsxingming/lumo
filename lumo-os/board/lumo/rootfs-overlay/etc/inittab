@@ -1,0 +1,14 @@
+# /etc/inittab - Lumo OS (busybox init)
+# /proc /sys /dev are already mounted by the initramfs init.
+
+::sysinit:/etc/init.d/rcS
+
+# graphical session on the main console
+tty1::respawn:/usr/bin/lumo-session
+
+# text shells: Ctrl+Alt+F2 for troubleshooting, serial console for automation
+tty2::respawn:-/bin/sh
+ttyS0::respawn:-/bin/sh
+
+::ctrlaltdel:/sbin/reboot
+::shutdown:/bin/umount -a -r

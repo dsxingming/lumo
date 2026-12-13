@@ -1,0 +1,26 @@
+# --- M2: graphics stack (append to configs/lumo_x86_64_defconfig) ---
+
+# Mesa: software rasterizer only (softpipe/swrast, no LLVM)
+BR2_PACKAGE_MESA3D=y
+BR2_PACKAGE_MESA3D_GBM=y
+BR2_PACKAGE_MESA3D_OPENGL_EGL=y
+BR2_PACKAGE_MESA3D_OPENGL_ES=y
+BR2_PACKAGE_MESA3D_GALLIUM_DRIVER_SOFTPIPE=y
+
+# Seat management: builtin backend is enough, we run the session as root
+BR2_PACKAGE_SEATD=y
+BR2_PACKAGE_SEATD_BUILTIN=y
+
+# Desktop
+BR2_PACKAGE_SWAY_LUMO=y
+BR2_PACKAGE_SWAY_LUMO_SWAYBAR=y
+BR2_PACKAGE_SWAY_LUMO_SWAYNAG=y
+BR2_PACKAGE_FOOT=y
+BR2_PACKAGE_SWAYBG=y
+
+# Fonts: DejaVu (latin) + WenQuanYi Zen Hei (CJK)
+BR2_PACKAGE_DEJAVU=y
+BR2_PACKAGE_WQY_ZENHEI=y
+
+# Utilities
+BR2_PACKAGE_LIBINPUT=y

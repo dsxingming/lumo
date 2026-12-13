@@ -1,0 +1,43 @@
+config BR2_PACKAGE_SWAY_LUMO
+	bool "sway-lumo"
+	depends on BR2_INSTALL_LIBSTDCPP # pango
+	depends on BR2_TOOLCHAIN_HAS_THREADS # pango, wlroots
+	depends on BR2_TOOLCHAIN_HAS_SYNC_4 # json-c, pango
+	depends on BR2_USE_WCHAR # pango
+	depends on BR2_USE_MMU # pango
+	depends on !BR2_STATIC_LIBS # wlroots
+	depends on BR2_PACKAGE_HAS_LIBEGL # wlroots
+	depends on BR2_PACKAGE_HAS_LIBGLES # wlroots
+	depends on BR2_PACKAGE_HAS_LIBGBM # wlroots
+	depends on BR2_PACKAGE_HAS_UDEV # wlroots
+	select BR2_PACKAGE_WLROOTS
+	select BR2_PACKAGE_JSON_C
+	select BR2_PACKAGE_PCRE2
+	select BR2_PACKAGE_CAIRO
+	select BR2_PACKAGE_CAIRO_PNG
+	select BR2_PACKAGE_PANGO
+	select BR2_PACKAGE_XKEYBOARD_CONFIG # runtime: keymap data in /usr/share/X11/xkb
+	help
+	  i3-compatible Wayland compositor, built without systemd/sd-bus.
+
+	  Upstream sway only uses sd-bus for the swaybar system tray;
+	  building with -Dtray=disabled removes that dependency entirely,
+	  which lets us stay on a non-systemd, low-memory system.
+
+	  https://github.com/swaywm/sway
+
+if BR2_PACKAGE_SWAY_LUMO
+
+config BR2_PACKAGE_SWAY_LUMO_SWAYBAR
+	bool "swaybar"
+	select BR2_PACKAGE_DEJAVU
+	help
+	  Build the sway status bar.
+
+config BR2_PACKAGE_SWAY_LUMO_SWAYNAG
+	bool "swaynag"
+	default y
+	help
+	  Build the sway notification area daemon.
+
+endif

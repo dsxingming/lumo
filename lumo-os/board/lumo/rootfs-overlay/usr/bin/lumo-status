@@ -1,0 +1,32 @@
+#!/bin/sh
+# lumo-status - one-line status fed to swaybar
+# Deliberately dependency-free: only /proc and date(1).
+
+pt=""
+pi=""
+while :; do
+	read -r _ u n s i w x y z _ < /proc/stat
+	total=$((u + n + s + i + w + x + y + z))
+	idle=$((i + w))
+	if [ -n "$pt" ]; then
+		dt=$((total - pt))
+		di=$((idle - pi))
+		if [ "$dt" -gt 0 ]; then
+			cpu=$((100 * (dt - di) / dt))
+		else
+			cpu=0
+		fi
+	else
+		cpu=0
+	fi
+	pt=$total
+	pi=$idle
+
+	avail=$(awk '/^MemAvailable:/{print int($2/1024)}' /proc/meminfo)
+	total_mem=$(awk '/^MemTotal:/{print int($2/1024)}' /proc/meminfo)
+	temp=$("${0%/*}/lumo-temp" 2>/dev/null)
+
+	printf 'CPU %2s%%  |  RAM %sM/%sM  |  %s  |  %s\n' \
+		"$cpu" "$avail" "$total_mem" "${temp:---}" "$(date +'%m-%d %H:%M')"
+	sleep 2
+done

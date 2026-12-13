@@ -1,0 +1,15 @@
+#!/bin/sh
+# lumo-temp - print CPU temperature, or -- when unavailable
+
+for zone in /sys/class/thermal/thermal_zone*/temp; do
+	[ -r "$zone" ] || continue
+	t=$(cat "$zone" 2>/dev/null) || continue
+	case "$t" in
+	''|*[!0-9]*) continue ;;
+	esac
+	[ "$t" -gt 1000 ] && t=$((t / 1000))
+	printf '%s°C' "$t"
+	exit 0
+done
+
+echo "--"

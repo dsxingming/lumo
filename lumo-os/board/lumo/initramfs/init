@@ -1,0 +1,83 @@
+#!/bin/sh
+# Lumo OS - Live boot initramfs init
+# Locates the Lumo media, mounts the squashfs read-only as lower layer,
+# stacks a tmpfs overlay on top, then hands over to the real init.
+
+PATH=/bin:/sbin:/usr/bin:/usr/sbin
+export PATH
+BB=/bin/busybox
+
+log() { echo "[lumo] $*" > /dev/console; }
+rescue() {
+	log "$*"
+	log "dropping to a rescue shell"
+	exec $BB sh
+}
+
+$BB mount -t proc     proc     /proc
+$BB mount -t sysfs    sysfs    /sys
+$BB mount -t devtmpfs devtmpfs /dev 2>/dev/null || $BB mount -t tmpfs tmpfs /dev
+
+# /run and /dev/shm get fresh tmpfs mounts, so anything created under them
+# BEFORE the mount disappears afterwards - create the subdirectories only
+# once the tmpfs are in place.
+$BB mkdir -p /dev/pts /dev/shm /run /mnt /newroot
+$BB mount -t devpts devpts /dev/pts
+$BB mount -t tmpfs -o mode=1777 tmpfs /dev/shm
+$BB mount -t tmpfs -o mode=0755 tmpfs /run
+
+# now that /run is a tmpfs, make the overlay directories inside it
+$BB mkdir -p /run/lower /run/overlay/upper /run/overlay/work
+
+# ---------- locate the media holding filesystem.squashfs ----------
+find_media() {
+	cmdline=$($BB cat /proc/cmdline)
+	explicit=$($BB echo "$cmdline" | $BB sed -n 's/.*lumo.media=\([^ ]*\).*/\1/p')
+	if [ -n "$explicit" ]; then
+		log "using media from cmdline: $explicit"
+		$BB echo "$explicit"
+		return 0
+	fi
+
+	for dev in /dev/sr0 /dev/sr1 /dev/vd* /dev/sd* /dev/nvme*n* \
+	           /dev/mmcblk*p* /dev/loop* /dev/mapper/*; do
+		[ -b "$dev" ] || continue
+		$BB mount -o ro "$dev" /mnt 2>/dev/null || continue
+		if [ -f /mnt/lumo/live/filesystem.squashfs ]; then
+			$BB umount /mnt
+			$BB echo "$dev"
+			return 0
+		fi
+		$BB umount /mnt
+	done
+	return 1
+}
+
+MEDIA=$(find_media)
+[ -n "$MEDIA" ] || rescue "cannot locate Lumo live media (no filesystem.squashfs found)"
+log "media: $MEDIA"
+
+$BB mount -o ro "$MEDIA" /mnt || rescue "cannot mount $MEDIA"
+[ -f /mnt/lumo/live/filesystem.squashfs ] || rescue "filesystem.squashfs missing on $MEDIA"
+
+# ---------- overlay: ro squashfs lower + tmpfs upper ----------
+$BB mount -t tmpfs -o size=96M,mode=0755 tmpfs /run/overlay || rescue "tmpfs for overlay failed"
+$BB mkdir -p /run/overlay/upper /run/overlay/work
+
+$BB mount -t squashfs -o ro,loop /mnt/lumo/live/filesystem.squashfs /run/lower \
+	|| rescue "cannot mount squashfs"
+$BB mount -t overlay overlay \
+	-o lowerdir=/run/lower,upperdir=/run/overlay/upper,workdir=/run/overlay/work \
+	/newroot || rescue "cannot mount overlay"
+
+[ -x /newroot/sbin/init ] || rescue "/sbin/init not found in rootfs"
+
+# switch_root does not reliably carry the pseudo filesystems over, and without
+# /dev in the new root there is no /dev/tty1 for the getty/shell to open.
+$BB mkdir -p /newroot/dev /newroot/proc /newroot/sys
+$BB mount --move /proc /newroot/proc || rescue "moving /proc failed"
+$BB mount --move /sys  /newroot/sys  || rescue "moving /sys failed"
+$BB mount --move /dev  /newroot/dev  || rescue "moving /dev failed"
+
+log "booting Lumo from overlay"
+exec $BB switch_root /newroot /sbin/init

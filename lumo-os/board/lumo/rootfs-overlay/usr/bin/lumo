@@ -1,0 +1,15 @@
+#!/bin/sh
+# lumo - quick overview of the running system
+
+echo
+echo "  Lumo OS  $(sed -n 's/^PRETTY_NAME="\(.*\)"/\1/p' /etc/os-release)"
+echo "  ------------------------------------------------"
+printf '  kernel   %s\n' "$(uname -r)"
+printf '  uptime   %s\n' "$(uptime | sed 's/.*up //; s/,.*load.*//')"
+printf '  memory   %s\n' "$(free -m | awk '/^Mem:/{printf "%dM used / %dM total (%dM free)", $3, $2, $4}')"
+printf '  session  %s\n' "${XDG_CURRENT_DESKTOP:-console}"
+printf '  display  %s\n' "${WAYLAND_DISPLAY:-none}"
+echo
+echo "  Super+Enter  terminal     Super+d  launcher"
+echo "  Super+Shift+q  close      Super+Shift+e  exit session"
+echo

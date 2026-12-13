@@ -1,0 +1,11 @@
+menu "Lumo OS packages"
+
+source "$BR2_EXTERNAL_LUMO_PATH/package/sway-lumo/Config.in"
+source "$BR2_EXTERNAL_LUMO_PATH/package/fuzzel/Config.in"
+source "$BR2_EXTERNAL_LUMO_PATH/package/marisa-trie/Config.in"
+source "$BR2_EXTERNAL_LUMO_PATH/package/opencc/Config.in"
+source "$BR2_EXTERNAL_LUMO_PATH/package/librime/Config.in"
+source "$BR2_EXTERNAL_LUMO_PATH/package/wlpinyin/Config.in"
+source "$BR2_EXTERNAL_LUMO_PATH/package/rime-luna-pinyin/Config.in"
+
+endmenu
