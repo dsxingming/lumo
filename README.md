@@ -52,6 +52,7 @@ lumo/
 ├── shots/                   # 实机/QEMU 截图
 ├── PLAN.md                  # 项目计划与决策
 ├── STATE.md                 # 当前状态与踩坑结论（交接用）
+├── THIRD_PARTY_LICENSES.md  # 镜像内第三方组件许可证与源码获取
 └── BUY.md                   # 构建主机选型
 ```
 
@@ -106,4 +107,5 @@ qemu-system-x86_64 -m 512 -smp 2 -machine q35 -cpu qemu64 -cdrom lumo.iso -boot 
 
 ## License
 
-[MIT](LICENSE) © 2026 Luo Mingxuan
+- 本仓库自有代码：[MIT](LICENSE) © 2026 Luo Mingxuan
+- `lumo.iso` 内含第三方软件，许可证与源码获取方式见 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
