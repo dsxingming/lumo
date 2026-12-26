@@ -1,0 +1,64 @@
+name: build-iso
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [fix-ime-vocabulary]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      BR2_EXTERNAL: ${{ github.workspace }}/lumo-os
+      FORCE_UNSAFE_CONFIGURE: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo apt-get clean
+          df -h /
+
+      - name: Install host deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential bc bison flex libssl-dev cpio rsync unzip file \
+            wget curl git python3 perl patch libncurses-dev xorriso dosfstools mtools gdisk parted \
+            grub-pc-bin grub-efi-amd64-bin
+          grub-mkrescue --version
+
+      - name: Clone Buildroot 2026.02.3
+        run: |
+          git clone --depth 1 --branch 2026.02.3 https://gitlab.com/buildroot.org/buildroot.git "$HOME/buildroot"
+
+      - name: Configure
+        run: |
+          find lumo-os/board/lumo -type f \( -name '*.sh' -o -name 'init' \) -exec chmod 0755 {} +
+          find lumo-os/board/lumo/rootfs-overlay -type f \
+            \( -path '*/usr/bin/*' -o -path '*/etc/init.d/*' \) -exec chmod 0755 {} +
+          cd "$HOME/buildroot"
+          make -s lumo_x86_64_defconfig
+          grep -E "BR2_PACKAGE_RIME_ESSAY|BR2_PACKAGE_RIME_LUNA_PINYIN" .config
+
+      - name: Build
+        run: |
+          cd "$HOME/buildroot"
+          make -j"$(nproc)"
+
+      - name: Result
+        if: always()
+        run: |
+          cd "$HOME/buildroot"
+          ls -la output/images/ 2>/dev/null || true
+          sha256sum output/images/lumo.iso 2>/dev/null || true
+          ls -la output/target/usr/share/lumo/rime/ 2>/dev/null || true
+
+      - name: Upload ISO
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumo-iso
+          path: ~/buildroot/output/images/lumo.iso
+          if-no-files-found: error
