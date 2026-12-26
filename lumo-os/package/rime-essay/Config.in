@@ -1,0 +1,10 @@
+config BR2_PACKAGE_RIME_ESSAY
+	bool "rime-essay (preset vocabulary)"
+	depends on BR2_PACKAGE_LIBRIME
+	help
+	  Preset vocabulary used by Rime's language model to rank
+	  candidates. Without it every single-character entry has the same
+	  weight and candidates come out in raw dictionary order (e.g.
+	  "ni" -> 㘈), so common words never surface first.
+
+	  https://github.com/rime/rime-essay

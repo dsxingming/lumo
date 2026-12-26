@@ -15,6 +15,12 @@ if [ ! -f "$CFG/default.yaml" ]; then
 	cp -a "$DATA"/. "$CFG"/ 2>/dev/null
 fi
 
+# The vocabulary table ranks candidates; without it every single-char
+# entry has the same weight and rime returns rare characters first.
+if [ ! -f "$CFG/essay.txt" ] && [ -f "$DATA/essay.txt" ]; then
+	cp -a "$DATA/essay.txt" "$CFG/essay.txt"
+fi
+
 export HOME XDG_CONFIG_HOME="$HOME/.config" XDG_STATE_HOME="$HOME/.local/state"
 mkdir -p "$XDG_STATE_HOME/wlpinyin"
 
