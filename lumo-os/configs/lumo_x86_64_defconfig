@@ -84,6 +84,7 @@ BR2_PACKAGE_WQY_ZENHEI=y
 # --- Chinese input method: wlpinyin (MIT) on librime (BSD-3) ---
 BR2_PACKAGE_WLPINYIN=y
 BR2_PACKAGE_RIME_LUNA_PINYIN=y
+BR2_PACKAGE_RIME_ESSAY=y
 
 # --- installer (TUI, bilingual) ---
 # ncurses must be built with wide-character support or dialog renders every

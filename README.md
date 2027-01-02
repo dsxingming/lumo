@@ -29,7 +29,7 @@ sway 平铺式 Wayland 桌面，中文可显示可输入，交付为 dd / Ventoy
 | M2 | sway 平铺 + swaybar + foot + Mesa softpipe | ✅ |
 | M2.5 | fuzzel 启动器、中文显示、真实硬件驱动 | ✅ |
 | M4 | 双语 TUI 安装器，BIOS + UEFI | ✅ |
-| M3 | 中文输入法（上屏编码问题待解） | 🚧 |
+| M3 | 中文输入法（wlpinyin + rime-essay 词汇表） | ✅ |
 
 输入法现状与排查记录见 [lumo-os/docs/IME.md](lumo-os/docs/IME.md)。
 

@@ -31,9 +31,7 @@ client.urgent           #c0442e #c0442e #ffffff #c0442e #c0442e
 exec /usr/bin/lumo-autostart
 
 # Chinese input method (wlpinyin) - see docs/IME.md.
-# Integrated and rendering candidates, but the committed text comes out
-# garbled, so it is not started by default.
-# exec /usr/bin/lumo-ime
+exec /usr/bin/lumo-ime
 
 # ---- key bindings ----
 bindsym $mod+Return exec $term

@@ -7,5 +7,6 @@ source "$BR2_EXTERNAL_LUMO_PATH/package/opencc/Config.in"
 source "$BR2_EXTERNAL_LUMO_PATH/package/librime/Config.in"
 source "$BR2_EXTERNAL_LUMO_PATH/package/wlpinyin/Config.in"
 source "$BR2_EXTERNAL_LUMO_PATH/package/rime-luna-pinyin/Config.in"
+source "$BR2_EXTERNAL_LUMO_PATH/package/rime-essay/Config.in"
 
 endmenu

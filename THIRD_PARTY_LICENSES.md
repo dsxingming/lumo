@@ -31,6 +31,7 @@ MIT 只覆盖 Lumo 项目自己的代码；镜像里大量组件来自上游，�
 | dialog | LGPL-2.1+ | 安装器 TUI |
 | librime / opencc / marisa-trie / wlpinyin | BSD-3 / Apache-2.0 / BSD-2 或 LGPL-2.1+ / MIT | 输入法链路 |
 | rime-luna-pinyin | LGPL-3.0+ 或 CC-BY-4.0 | 拼音词典 |
+| rime-essay | LGPL-3.0 | Rime 预设词汇表（候选排序） |
 | WenQuanYi Zen Hei | GPL-2.0（含字体嵌入例外） | 中文字体 |
 | DejaVu | Bitstream Vera / Arev（宽松） | 西文字体 |
 

@@ -26,7 +26,7 @@ x86_64 轻量 Linux 桌面，512MB 可跑，sway 平铺桌面，中文可显示�
 - [x] **M2.5** fuzzel 启动器、中文显示、真实硬件驱动（i915/radeon/nouveau）
 - [x] **M4 安装器**（双语 TUI，整盘 GPT 擦除，BIOS+UEFI，实测安装+双引导启动均通过）
 - [x] ISO（BIOS+UEFI 混合，Ventoy/dd 可用）
-- [ ] **M3 中文输入法**（wlpinyin 已集成但上屏乱码，见下；fcitx5 路线未开始）
+- [x] **M3 中文输入法**（wlpinyin + rime-essay；`nihao` → `你好` 正常上屏）
 
 ## 安装器要点（已实测）
 - 脚本：`board/lumo/rootfs-overlay/usr/bin/lumo-install`，`lumo-installer` 负责在 foot 里启动
@@ -47,10 +47,12 @@ x86_64 轻量 Linux 桌面，512MB 可跑，sway 平铺桌面，中文可显示�
   7. GRUB 工具靠宿主二进制 + 依赖库打包进 `/usr/lib/lumo/grub/{bin,lib}`，调用前加 PATH
 
 ## 中文输入法状态（重要）
-已封装 `marisa-trie → opencc(host+target) → librime → wlpinyin → rime 词典`，
-候选框能弹出、preedit 正常、按键接管正常，但**上屏汉字是乱码**，故默认不启动。
-排查详情与下一步见 `lumo-os/docs/IME.md`（已排除词典/简繁/librime 版本/字体）。
-候选路线：gdb 查 `RimeCandidate` 字段错位，或退回 fcitx5（+40-60MB）。
+已封装 `marisa-trie → opencc(host+target) → librime → wlpinyin → rime 词典 + rime-essay`。
+之前“上屏乱码”（`你好` → `㘈㘪`）的根因是**缺 Rime 预设词汇表 `essay.txt`**：
+单字词条没有权重时 rime 按词典原始顺序（Unicode 顺序）排序，生僻字排到前面。
+补 `lumo-os/package/rime-essay/` 后 `nihao` → `你好` 正常。
+/sway/config 里 `exec /usr/bin/lumo-ime` 已恢复；排查记录见 `lumo-os/docs/IME.md`。
+**待办**：重新构建 ISO 才有带 essay.txt 的新镜像。
 
 ## 记忆中的关键结论（踩过的坑）
 1. `CUSTOM_VERSION` + `AS_KERNEL` → 头文件退回 2.6 → glibc 被拒 → 静默变 uclibc。
@@ -82,7 +84,6 @@ ssh ... "bash /opt/lumo/qemu_run.sh"
 ssh ... "python3 /opt/lumo/serial_cmd.py '命令' 4"
 ```
 
-## 下一步（待用户决定）
-**M3 中文输入法**：Buildroot 无任何 IME 包，需自封装
-`extra-cmake-modules → fcitx5 → libime → fcitx5-chinese-addons`，
-依赖还需 `fmt / libuv / glib2 / iso-codes / boost`，预计体积 +40~60MB、工期 4~6 小时。
+## 下一步
+M1–M4 里程碑已全部完成。需要重新构建一次 ISO（新增 `rime-essay` 包）并更新
+Release，才能让下载到的镜像带上修正后的中文输入法。
